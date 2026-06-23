@@ -8,7 +8,6 @@
 #include "koh_common.h"
 #include "koh_metaloader.h"
 #include "koh_rand.h"
-#include "koh_set.h"
 #include "lauxlib.h"
 #include "lua.h"
 #include "lualib.h"
