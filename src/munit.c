@@ -799,7 +799,7 @@ munit_clock_get_elapsed(struct PsnipClockTimespec* start, struct PsnipClockTimes
 #elif defined(HAVE_STDATOMIC)
 #  include <stdatomic.h>
 #  define ATOMIC_UINT32_T _Atomic uint32_t
-#  define ATOMIC_UINT32_INIT(x) ATOMIC_VAR_INIT(x)
+#  define ATOMIC_UINT32_INIT(x) (x)
 #elif defined(HAVE_CLANG_ATOMICS)
 #  define ATOMIC_UINT32_T _Atomic uint32_t
 #  define ATOMIC_UINT32_INIT(x) (x)
@@ -1395,6 +1395,8 @@ munit_test_runner_run_test_with_params(MunitTestRunner* runner, const MunitTest*
 
       changed_pid = waitpid(fork_pid, &status, 0);
 
+      // TODO: тут проверить возвращаемый ребенком код
+
       if (MUNIT_LIKELY(changed_pid == fork_pid) && MUNIT_LIKELY(WIFEXITED(status))) {
         if (bytes_read != sizeof(report)) {
           munit_logf_internal(MUNIT_LOG_ERROR, stderr_buf, "child exited unexpectedly with status %d", WEXITSTATUS(status));
@@ -1661,7 +1663,6 @@ munit_test_runner_run_suite(MunitTestRunner* runner,
   const MunitTest* test;
   const char** test_name;
   const MunitSuite* child_suite;
-  //printf("munit_test_runner_run_suite: child_suite %p\n", child_suite);
 
   /* Run the tests. */
   for (test = suite->tests ; test != NULL && test->test != NULL ; test++) {
@@ -1684,8 +1685,7 @@ munit_test_runner_run_suite(MunitTestRunner* runner,
 
   /* Run any child suites. */
   for (child_suite = suite->suites ; child_suite != NULL && child_suite->prefix != NULL ; child_suite++) {
-    //munit_test_runner_run_suite(runner, child_suite, pre);
-    munit_test_runner_run_suite(runner, child_suite, NULL);
+    munit_test_runner_run_suite(runner, child_suite, pre);
   }
 
  cleanup:
@@ -1884,6 +1884,9 @@ munit_suite_main_custom(const MunitSuite* suite, void* user_data,
   runner.seed = munit_rand_generate_seed();
   runner.colorize = munit_stream_supports_ansi(MUNIT_OUTPUT_FILE);
 
+  if (suite->verbose)
+      *suite->verbose = false;
+
   for (arg = 1 ; arg < argc ; arg++) {
     if (strncmp("--", argv[arg], 2) == 0) {
       if (strcmp("seed", argv[arg] + 2) == 0) {
@@ -1996,6 +1999,10 @@ munit_suite_main_custom(const MunitSuite* suite, void* user_data,
         munit_suite_list_tests(suite, 0, NULL);
         result = EXIT_SUCCESS;
         goto cleanup;
+      } else if (strcmp("verbose", argv[arg] + 2) == 0) {
+        if (suite->verbose)
+            *suite->verbose = true;
+        arg++;
       } else if (strcmp("list-params", argv[arg] + 2) == 0) {
         munit_suite_list_tests(suite, 1, NULL);
         result = EXIT_SUCCESS;

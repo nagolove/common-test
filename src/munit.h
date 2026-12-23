@@ -25,8 +25,8 @@
 #if !defined(MUNIT_H)
 #define MUNIT_H
 
-#include <stdarg.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 #define MUNIT_VERSION(major, minor, revision) \
   (((major) << 16) | ((minor) << 8) | (revision))
@@ -438,12 +438,15 @@ typedef void*       (* MunitTestSetup)(const MunitParameter params[], void* user
 typedef void        (* MunitTestTearDown)(void* fixture);
 
 typedef struct {
-  char*               name;
+  const char*         name;
   MunitTestFunc       test;
   MunitTestSetup      setup;
   MunitTestTearDown   tear_down;
   MunitTestOptions    options;
   MunitParameterEnum* parameters;
+  // тест считается выполненным если порожденный процесс упал с данным кодом
+  // возврата
+  //int                errcode;
 } MunitTest;
 
 typedef enum {
@@ -458,9 +461,10 @@ struct MunitSuite_ {
   MunitSuite*       suites;
   unsigned int      iterations;
   MunitSuiteOptions options;
+  bool              *verbose;
 };
 
-int munit_suite_main(const MunitSuite* suite, void* user_data, int argc, char* const argv[MUNIT_ARRAY_PARAM(argc + 1)]);
+  // Флаг который можно передать через аргументы команды теста для вывода отладочных сообщений.
 
 /* Note: I'm not very happy with this API; it's likely to change if I
  * figure out something better.  Suggestions welcome. */
@@ -477,6 +481,8 @@ int munit_suite_main_custom(const MunitSuite* suite,
                             void* user_data,
                             int argc, char* const argv[MUNIT_ARRAY_PARAM(argc + 1)],
                             const MunitArgument arguments[]);
+int munit_suite_main(const MunitSuite* suite, void* user_data,
+                     int argc, char* const argv[MUNIT_ARRAY_PARAM(argc + 1)]);
 
 #if defined(MUNIT_ENABLE_ASSERT_ALIASES)
 
